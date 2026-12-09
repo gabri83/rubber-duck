@@ -1,0 +1,120 @@
+# Rubber Duck 🦆
+
+A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typing, talking, dropping in files or letting it see your screen. Instead of handing you the answer, it asks one sharp question at a time until you spot the bug yourself. When you are truly stuck, press **Just tell me**.
+
+<p align="center">
+  <img src="docs/duck.png" alt="The 3D rubber duck looking at you" width="150" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/chat.png" alt="The chat panel above the duck" width="300" />
+</p>
+
+## Features
+
+* **Socratic debugging.** Asks questions first, gives the likely cause and smallest fix only when you ask.
+* **Three brains.** GitHub Copilot (default), the Claude API, or a fully local model through Ollama.
+* **Talk to it.** Push to talk, transcribed locally with Whisper. Your voice never leaves your Mac.
+* **Show it code.** Paste it, or drag files onto the duck.
+* **Let it see your screen.** One screenshot, only when you press **Look**.
+* **A proper desk toy.** Floats above your windows, bobs, blinks, glances around and turns to look at you.
+* **Hide it for calls.** One hotkey, or the 🦆 in the menu bar.
+* **Name it.** It asks what to call it the first time it starts.
+
+## Requirements
+
+* A Mac with Apple Silicon
+* Node 20 or newer
+* One of: a GitHub Copilot subscription, an Anthropic API key, or [Ollama](https://ollama.com)
+
+## Quick start
+
+```bash
+git clone https://github.com/gabri83/rubber-duck.git
+cd rubber-duck
+npm install
+npx @github/copilot   # then type /login (only needed for the Copilot brain)
+npm start
+```
+
+The duck appears in the bottom right corner of your screen and asks for a name.
+
+Running with `npm start` makes macOS treat the duck as part of your terminal, so the microphone and Screen Recording permissions go to Terminal, iTerm or VS Code. Install it as an app (below) to give it its own permissions.
+
+## Install as a Mac app
+
+```bash
+npm run install-app
+```
+
+This builds **Rubber Duck.app**, copies it to Applications and opens it. Then press **👀 Look** once, allow **Rubber Duck** under Screen Recording, and reopen the app.
+
+How the build is signed:
+
+| Command | Signing | Who it is for |
+| --- | --- | --- |
+| `npm run package` | Your Developer ID, hardened runtime | You have an Apple Developer account |
+| `npm run package:adhoc` | Ad hoc, this Mac only | No Apple account needed. macOS may ask for permissions again after each rebuild |
+
+Developer ID signing picks the first **Developer ID Application** certificate in your keychain. To choose one, list them with `security find-identity -v -p codesigning` and set:
+
+```bash
+export DUCK_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+```
+
+To notarise as well, so the app opens cleanly on other Macs, store your credentials once and point the build at them:
+
+```bash
+xcrun notarytool store-credentials rubber-duck-notary
+export DUCK_NOTARY_PROFILE=rubber-duck-notary
+npm run package
+```
+
+## Using it
+
+| Action | How |
+| --- | --- |
+| Open or close the chat | Click the duck, or **Cmd+Shift+D** |
+| Hide or show the duck | **Cmd+Option+D**, or the 🦆 in the menu bar |
+| Move the duck | Drag it |
+| Talk | **🎙 Talk**, speak, then **■ Stop**. The text lands in the box for you to check |
+| Show it code | Drag files onto the duck or the chat, or paste |
+| Let it see your screen | **👀 Look** or **Cmd+Shift+L** |
+| Get the answer | **Just tell me** |
+| Switch brain, rename, models | Settings (the cog), or right click the duck |
+
+## Brains
+
+* **GitHub Copilot** uses your Copilot subscription through the [Copilot SDK](https://github.com/github/copilot-sdk). The model is `auto` unless you set one. Every tool is switched off, so it can only talk: no shell, no file edits.
+* **Claude API** needs an Anthropic API key, pasted in settings (stored encrypted in your macOS keychain) or set as `ANTHROPIC_API_KEY`.
+* **Ollama** runs fully on your Mac. Run `ollama pull qwen2.5-coder:7b`, then pick Ollama in settings. To read screenshots, use a vision model such as `qwen2.5vl:7b`.
+
+## Privacy
+
+* The duck sends what you type, the files you drop and the screenshots you take to the brain you picked. With Ollama, nothing leaves your Mac.
+* Screenshots are taken only when you press **Look**. Each one appears as a chip you can remove before sending, and is dropped from the conversation after one reply.
+* Speech to text runs locally. The Whisper model (about 140 MB) downloads from Hugging Face the first time you press **Talk**.
+
+## Hiding during calls
+
+Press **Cmd+Option+D** before you share your screen. The menu bar icon changes to 🫥 while the duck is hidden. Hiding is the reliable option because macOS 15 and later let most screen sharing apps capture windows that ask to be excluded.
+
+## Customising
+
+* **Personality:** edit `DUCK_SYSTEM_PROMPT` in `src/providers.js`.
+* **How often it looks at you:** `nextLook` in `src/renderer/duck3d.js`, in milliseconds.
+* **Settings file:** `~/Library/Application Support/rubber-duck/settings.json`.
+
+## Project layout
+
+```
+src/main.js              window, menu bar icon, hotkeys, settings, screenshots
+src/preload.js           bridge between the page and the main process
+src/providers.js         the three brains and the duck's instructions
+src/copilot-bridge.mjs   Copilot SDK helper, run in plain Node
+src/renderer/            the 3D duck (Three.js), chat, voice and file drop
+build/                   packaging, signing and entitlements
+```
+
+## Known limits
+
+* Apple Silicon only for now (`arch` in `build/package.mjs`).
+* The Copilot brain needs Node 20+ on your Mac. The app looks in Homebrew, nvm and Volta locations, or set `DUCK_NODE`.

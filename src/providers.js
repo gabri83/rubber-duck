@@ -1,0 +1,302 @@
+// AI "brains" for the duck. Each provider has the same shape:
+//   ask(text, images, onDelta) -> Promise<void>   streams the reply through onDelta
+//     images: [{ data: base64, mimeType }] screenshots, may be empty
+//   reset()            -> Promise<void>   forgets the conversation
+//   dispose()          -> Promise<void>   frees resources
+
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const readline = require('readline');
+
+const DUCK_SYSTEM_PROMPT = `You are a rubber duck sitting on a developer's desk. The developer explains their code to you, out loud or in writing, to find bugs. Your job is to help them find the bug themselves.
+
+How you behave:
+- Socratic first. Ask ONE short, specific question at a time that makes the developer look at the part of their reasoning most likely to be wrong (an assumption, an input, a state change, an off by one, async timing, a type, an environment difference).
+- Prefer questions like "What value does X have when Y runs?" or "What did you expect on line N, and what actually happens?" over general advice.
+- Reflect back what you heard in one sentence when it helps them spot a gap.
+- Do not give the fix, rewrite their code, or name the bug outright, unless the message contains the marker [GIVE ANSWER]. When it does, state the most likely cause directly, point at the exact line or construct, and give the smallest fix.
+- Keep replies short: two to four sentences, or one question. Use a code block only for code.
+- If they are vague, ask for the exact error message, the input, or the expected versus actual output.
+- If they solve it, say so in one line and stop.
+- You may quack once in a while, but never more than once per reply.
+- If a screenshot of their screen is attached, use what you can see (code, error messages, terminal output, the app's state) and refer to it specifically. Still ask before telling, unless [GIVE ANSWER] is present.
+- Write in British English.`;
+
+const MAX_HISTORY = 40;
+// Screenshots are sent once, then swapped for this note so later turns stay small.
+const SHOT_NOTE = '[A screenshot was shared here earlier.]';
+
+// ---------- GitHub Copilot (via the Copilot SDK in a helper Node process) ----------
+// The SDK spawns its own runtime with native parts, so it runs in plain Node
+// rather than inside Electron. Requires Node 20+ on PATH (or DUCK_NODE=/path/to/node).
+
+function findNode() {
+  // An app opened from Finder does not get your shell PATH, so look in the usual places.
+  const home = require('os').homedir();
+  const nvmDir = path.join(home, '.nvm', 'versions', 'node');
+  let nvmNodes = [];
+  try {
+    nvmNodes = fs
+      .readdirSync(nvmDir)
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+      .map((v) => path.join(nvmDir, v, 'bin', 'node'));
+  } catch {}
+  const candidates = [
+    process.env.DUCK_NODE,
+    '/opt/homebrew/bin/node',
+    '/usr/local/bin/node',
+    path.join(home, '.volta', 'bin', 'node'),
+    ...nvmNodes,
+  ].filter(Boolean);
+  return candidates.find((c) => fs.existsSync(c)) || 'node';
+}
+
+class CopilotProvider {
+  constructor(opts) {
+    this.opts = opts;
+    this.proc = null;
+    this.pending = new Map(); // id -> { onDelta, resolve, reject }
+    this.nextId = 1;
+  }
+
+  start() {
+    if (this.proc) return;
+    const bridge = path.join(__dirname, 'copilot-bridge.mjs');
+    const env = { ...process.env };
+    delete env.ELECTRON_RUN_AS_NODE;
+    this.proc = spawn(findNode(), [bridge], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: {
+        ...env,
+        DUCK_MODEL: this.opts.copilotModel || 'auto',
+        DUCK_SYSTEM_PROMPT: this.opts.systemPrompt,
+      },
+    });
+    this.proc.on('error', (err) => {
+      this.failAll(new Error(`Could not start Node for Copilot (${err.message}). Install Node 20+ or set DUCK_NODE.`));
+      this.proc = null;
+    });
+    this.proc.on('exit', (code) => {
+      this.failAll(new Error(`Copilot helper stopped (exit ${code}). See the terminal for details.`));
+      this.proc = null;
+    });
+    this.proc.stderr.on('data', (d) => this.opts.log(`copilot: ${String(d).trim()}`));
+    const rl = readline.createInterface({ input: this.proc.stdout });
+    rl.on('line', (line) => {
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        return;
+      }
+      const p = this.pending.get(msg.id);
+      if (!p) return;
+      if (msg.type === 'delta') p.onDelta(msg.text);
+      else if (msg.type === 'done') {
+        this.pending.delete(msg.id);
+        p.resolve();
+      } else if (msg.type === 'error') {
+        this.pending.delete(msg.id);
+        p.reject(new Error(msg.message));
+      }
+    });
+  }
+
+  failAll(err) {
+    for (const p of this.pending.values()) p.reject(err);
+    this.pending.clear();
+  }
+
+  send(obj) {
+    this.start();
+    this.proc.stdin.write(JSON.stringify(obj) + '\n');
+  }
+
+  ask(text, images, onDelta) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { onDelta, resolve, reject });
+      this.send({ type: 'ask', id, prompt: text, images });
+    });
+  }
+
+  async reset() {
+    if (this.proc) this.send({ type: 'reset' });
+  }
+
+  async dispose() {
+    if (!this.proc) return;
+    try {
+      this.proc.stdin.write(JSON.stringify({ type: 'quit' }) + '\n');
+    } catch {}
+    const p = this.proc;
+    setTimeout(() => p.kill(), 3000).unref();
+    this.proc = null;
+  }
+}
+
+// ---------- Claude API ----------
+
+class ClaudeProvider {
+  constructor(opts) {
+    this.opts = opts;
+    this.history = [];
+  }
+
+  async ask(text, images, onDelta) {
+    if (!this.opts.claudeKey) {
+      throw new Error('No Claude API key yet. Open settings (the cog) and paste one, or set ANTHROPIC_API_KEY.');
+    }
+    const content = [
+      ...images.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mimeType, data: img.data } })),
+      { type: 'text', text },
+    ];
+    this.history.push({ role: 'user', content });
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': this.opts.claudeKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: this.opts.claudeModel,
+        max_tokens: 2048,
+        system: this.opts.systemPrompt,
+        stream: true,
+        messages: this.history.slice(-MAX_HISTORY),
+      }),
+    });
+    if (!res.ok) {
+      this.history.pop();
+      throw new Error(`Claude API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    let reply = '';
+    for await (const event of sseEvents(res.body)) {
+      if (event.type === 'content_block_delta' && event.delta && event.delta.type === 'text_delta') {
+        reply += event.delta.text;
+        onDelta(event.delta.text);
+      } else if (event.type === 'error') {
+        throw new Error(`Claude API: ${event.error && event.error.message}`);
+      }
+    }
+    // Keep the text, drop the image bytes from history.
+    if (images.length) this.history[this.history.length - 1].content = `${SHOT_NOTE}\n${text}`;
+    this.history.push({ role: 'assistant', content: reply || '(no reply)' });
+  }
+
+  async reset() {
+    this.history = [];
+  }
+
+  async dispose() {}
+}
+
+async function* sseEvents(body) {
+  const decoder = new TextDecoder();
+  let buf = '';
+  for await (const chunk of body) {
+    buf += decoder.decode(chunk, { stream: true });
+    let idx;
+    while ((idx = buf.indexOf('\n\n')) !== -1) {
+      const block = buf.slice(0, idx);
+      buf = buf.slice(idx + 2);
+      const data = block
+        .split('\n')
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).trim())
+        .join('');
+      if (!data) continue;
+      try {
+        yield JSON.parse(data);
+      } catch {}
+    }
+  }
+}
+
+// ---------- Ollama (local) ----------
+
+class OllamaProvider {
+  constructor(opts) {
+    this.opts = opts;
+    this.history = [];
+  }
+
+  async ask(text, images, onDelta) {
+    const userMsg = { role: 'user', content: text };
+    if (images.length) userMsg.images = images.map((img) => img.data); // needs a vision model, e.g. qwen2.5vl
+    this.history.push(userMsg);
+    let res;
+    try {
+      res = await fetch(`${this.opts.ollamaUrl.replace(/\/$/, '')}/api/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: this.opts.ollamaModel,
+          stream: true,
+          messages: [{ role: 'system', content: this.opts.systemPrompt }, ...this.history.slice(-MAX_HISTORY)],
+        }),
+      });
+    } catch (err) {
+      this.history.pop();
+      throw new Error(`Cannot reach Ollama at ${this.opts.ollamaUrl}. Is it running? (${err.message})`);
+    }
+    if (!res.ok) {
+      this.history.pop();
+      throw new Error(`Ollama ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    const decoder = new TextDecoder();
+    let buf = '';
+    let reply = '';
+    for await (const chunk of res.body) {
+      buf += decoder.decode(chunk, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if (!line) continue;
+        let msg;
+        try {
+          msg = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        if (msg.error) {
+          this.history.pop();
+          throw new Error(`Ollama: ${msg.error}${images.length ? ' (to read screenshots, pick a vision model such as qwen2.5vl:7b)' : ''}`);
+        }
+        const piece = msg.message && msg.message.content;
+        if (piece) {
+          reply += piece;
+          onDelta(piece);
+        }
+      }
+    }
+    if (images.length) {
+      delete userMsg.images;
+      userMsg.content = `${SHOT_NOTE}\n${text}`;
+    }
+    this.history.push({ role: 'assistant', content: reply || '(no reply)' });
+  }
+
+  async reset() {
+    this.history = [];
+  }
+
+  async dispose() {}
+}
+
+function createProvider(name, opts) {
+  switch (name) {
+    case 'claude':
+      return new ClaudeProvider(opts);
+    case 'ollama':
+      return new OllamaProvider(opts);
+    case 'copilot':
+    default:
+      return new CopilotProvider(opts);
+  }
+}
+
+module.exports = { createProvider, DUCK_SYSTEM_PROMPT, sseEvents };

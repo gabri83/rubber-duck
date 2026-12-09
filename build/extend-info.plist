@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>The duck listens when you press Talk, so you can explain your code out loud.</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>The duck takes a screenshot only when you press Look.</string>
+</dict>
+</plist>

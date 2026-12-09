@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:; connect-src 'self' file: https: blob: data:; worker-src 'self' blob:" />
+  <title>Rubber Duck</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="root" class="collapsed">
+    <section id="panel" aria-label="Chat with the duck">
+      <header id="panel-head">
+        <span id="brain-label">Duck</span>
+        <div class="head-actions">
+          <button id="btn-new" title="New conversation">New</button>
+          <button id="btn-settings" title="Settings">⚙</button>
+          <button id="btn-close" title="Hide chat (Cmd+Shift+D)">×</button>
+        </div>
+      </header>
+
+      <form id="naming" hidden>
+        <p class="naming-title">Quack! I'm your new rubber duck.</p>
+        <p class="naming-sub">What would you like to call me?</p>
+        <input id="name-input" maxlength="30" placeholder="e.g. Sir Quacksalot" autocomplete="off" />
+        <button type="submit" id="btn-name">That's me</button>
+      </form>
+
+      <div id="settings" hidden>
+        <label>Duck name <input id="set-duckName" maxlength="30" /></label>
+        <label>Brain
+          <select id="set-provider">
+            <option value="copilot">GitHub Copilot</option>
+            <option value="claude">Claude API</option>
+            <option value="ollama">Ollama (local)</option>
+          </select>
+        </label>
+        <label data-for="copilot">Copilot model <input id="set-copilotModel" placeholder="auto" /></label>
+        <label data-for="claude">Claude model <input id="set-claudeModel" /></label>
+        <label data-for="claude">Claude API key <input id="set-claudeKey" type="password" placeholder="sk-ant-…" /></label>
+        <label data-for="ollama">Ollama model <input id="set-ollamaModel" /></label>
+        <label data-for="ollama">Ollama URL <input id="set-ollamaUrl" /></label>
+        <label>Speech model <input id="set-whisperModel" /></label>
+        <button id="btn-save">Save</button>
+      </div>
+
+      <div id="messages" aria-live="polite"></div>
+
+      <div id="attachments"></div>
+
+      <form id="composer">
+        <textarea id="input" rows="3" placeholder="Explain what the code should do, and what it does instead… (drop files on me)"></textarea>
+        <div class="composer-row">
+          <button type="button" id="btn-mic" title="Talk to the duck (click to start, click to stop)">🎙 Talk</button>
+          <button type="button" id="btn-look" title="Attach a screenshot of this screen to your next message (Cmd+Shift+L)">👀 Look</button>
+          <button type="button" id="btn-answer" title="Stop the questions and give me the likely cause">Just tell me</button>
+          <button type="submit" id="btn-send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="duck-wrap" title="Click to chat. Drag to move. Right click for options.">
+      <div id="bubble" hidden></div>
+      <canvas id="duck" aria-hidden="true"></canvas>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
