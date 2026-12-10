@@ -47,6 +47,8 @@ A brain is a class in `src/providers.js` with three methods: `ask(text, images, 
 4. If you change how the duck looks or behaves, add a screenshot or a short GIF to the pull request.
 5. Write user facing text (README, UI, the duck's replies) in British English.
 
+You do not need an Apple Developer certificate to contribute. Run from source with `npm start`, or build a copy for your own Mac with `npm run package:adhoc`. Official releases are signed and notarised by the maintainer only.
+
 ## Releasing (maintainers)
 
 ```bash
