@@ -17,7 +17,7 @@ export function preloadWhisper(model, onStatus = () => {}) {
     model,
     promise: pipeline('automatic-speech-recognition', model, {
       progress_callback: (p) => {
-        if (p.status === 'progress' && p.total) onStatus(`⏳ Model ${Math.round((p.loaded / p.total) * 100)}%`);
+        if (p.status === 'progress' && p.total) onStatus(`Model ${Math.round((p.loaded / p.total) * 100)}%`);
       },
     }),
   };
@@ -43,7 +43,7 @@ async function toMono16k(blob) {
 
 export async function transcribe(blob, model, onStatus = () => {}) {
   const asr = await preloadWhisper(model, onStatus);
-  onStatus('⏳ Transcribing');
+  onStatus('Transcribing');
   const samples = await toMono16k(blob);
   const result = await asr(samples, { chunk_length_s: 30, stride_length_s: 5 });
   return (result.text || '').trim();

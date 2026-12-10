@@ -193,7 +193,7 @@ function updateTray() {
   if (!tray || !win) return;
   const visible = win.isVisible();
   tray.setToolTip(visible ? 'Rubber Duck' : 'Rubber Duck (hidden)');
-  if (process.platform === 'darwin') tray.setTitle(visible ? '🦆' : '🫥');
+  if (process.platform === 'darwin') tray.setImage(trayIcon(visible));
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: visible ? 'Hide duck' : 'Show duck', accelerator: HIDE_HOTKEY, click: toggleDuck },
@@ -212,11 +212,17 @@ function updateTray() {
   );
 }
 
+// Template images: macOS colours them to suit a light or dark menu bar.
+// Drawn in build/tray/*.svg.
+function trayIcon(visible) {
+  return nativeImage.createFromPath(path.join(__dirname, 'assets', visible ? 'trayTemplate.png' : 'trayHiddenTemplate.png'));
+}
+
 function createTray() {
-  // On macOS the menu bar shows the emoji title; elsewhere a small yellow dot.
+  // Elsewhere a small yellow dot.
   const icon =
     process.platform === 'darwin'
-      ? nativeImage.createEmpty()
+      ? trayIcon(true)
       : nativeImage.createFromDataURL(
           'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAYElEQVR4XmNgGGjAiMsBD1Yw/EeWU4jArhbDAJhGeS17FLMfXjsI5qMbhGIASDO6RnQAMgjZECZKwxBuADG2gwDIhcjhQz0XkAuo5wJQyMKiCh+geixQNyEhA2KT8sADAGbhJBQwaoRSAAAAAElFTkSuQmCC'
         );

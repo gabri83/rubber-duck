@@ -1,6 +1,9 @@
 // Rubber Duck: the page. Chat, drag, voice and file drop.
 import { transcribe, preloadWhisper } from './whisper.js';
 import { createDuck } from './duck3d.js';
+import { addIcons, icon, setLabel } from './icons.js';
+
+addIcons();
 
 const $ = (id) => document.getElementById(id);
 const root = $('root');
@@ -167,8 +170,14 @@ async function send(giveAnswer = false) {
   if (!text.trim() && giveAnswer) text = 'Please just tell me what you think is wrong.';
   if (!text.trim() && attachments.some((a) => a.image)) text = 'Have a look at my screen.';
 
-  const shown = text.trim() + (attachments.length ? `\n📎 ${attachments.map((a) => a.name).join(', ')}` : '');
-  addMessage('you', shown);
+  const mine = addMessage('you', text.trim());
+  if (attachments.length) {
+    const files = document.createElement('div');
+    files.className = 'files';
+    setLabel(files, 'paperclip', attachments.map((a) => a.name).join(', '));
+    mine.append(files);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
   const prompt = composePrompt(text, giveAnswer);
   const images = attachments.filter((a) => a.image).map((a) => a.image);
   input.value = '';
@@ -280,7 +289,8 @@ function renderAttachments() {
     const chip = document.createElement('span');
     chip.className = 'chip';
     chip.title = 'Click to remove';
-    chip.textContent = f.image ? `🖼 ${f.name} ×` : `📎 ${f.name} ×`;
+    setLabel(chip, f.image ? 'image' : 'paperclip', f.name);
+    chip.append(icon('xmark'));
     chip.onclick = () => {
       attachments.splice(i, 1);
       renderAttachments();
@@ -360,17 +370,17 @@ async function startRecording() {
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   recorder.onstop = async () => {
     stream.getTracks().forEach((t) => t.stop());
-    micBtn.textContent = '⏳ Transcribing';
+    setLabel(micBtn, 'spinner', 'Transcribing');
     micBtn.disabled = true;
     try {
       const blob = new Blob(chunks, { type: recorder.mimeType });
-      const text = await transcribe(blob, settings.whisperModel, (status) => (micBtn.textContent = status));
+      const text = await transcribe(blob, settings.whisperModel, (status) => setLabel(micBtn, 'spinner', status));
       if (text) input.value = (input.value ? input.value.trimEnd() + ' ' : '') + text;
       input.focus();
     } catch (err) {
       addMessage('error', `Transcription failed: ${err.message}`);
     } finally {
-      micBtn.textContent = '🎙 Talk';
+      setLabel(micBtn, 'microphone', 'Talk');
       micBtn.disabled = false;
       micBtn.classList.remove('active');
       setMood(null);
@@ -378,7 +388,7 @@ async function startRecording() {
     }
   };
   recorder.start();
-  micBtn.textContent = '■ Stop';
+  setLabel(micBtn, 'stop', 'Stop');
   micBtn.classList.add('active');
   setMood('listening');
 }

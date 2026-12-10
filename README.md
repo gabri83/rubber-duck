@@ -8,13 +8,13 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 
 ## Features
 
-* **Questions or answers, your call.** In **🤔 Ask me** mode it replies with one pointed question at a time, and **Just tell me** gets you the answer for that message. Switch to **💡 Just answer** for the cause and fix straight away.
+* **Questions or answers, your call.** In **Ask me** mode it replies with one pointed question at a time, and **Just tell me** gets you the answer for that message. Switch to **Just answer** for the cause and fix straight away.
 * **Three brains.** GitHub Copilot (default), the Claude API, or a fully local model through Ollama.
 * **Talk to it.** Push to talk, transcribed locally with Whisper. Your voice never leaves your Mac.
 * **Show it code.** Paste it, or drag files onto the duck.
 * **Let it see your screen.** One screenshot, only when you press **Look**.
 * **A proper desk toy.** Floats above your windows, bobs, blinks, glances around and turns to look at you.
-* **Hide it for calls.** One hotkey, or the 🦆 in the menu bar.
+* **Hide it for calls.** One hotkey, or the duck in the menu bar.
 * **Name it.** It asks what to call it the first time it starts.
 
 ## Requirements
@@ -53,7 +53,7 @@ Running with `npm start` makes macOS treat the duck as part of your terminal, so
 npm run install-app
 ```
 
-This builds **Rubber Duck.app**, copies it to Applications and opens it. Then press **👀 Look** once, allow **Rubber Duck** under Screen Recording, and reopen the app.
+This builds **Rubber Duck.app**, copies it to Applications and opens it. Then press **Look** once, allow **Rubber Duck** under Screen Recording, and reopen the app.
 
 How the build is signed:
 
@@ -81,12 +81,12 @@ npm run package
 | Action | How |
 | --- | --- |
 | Open or close the chat | Click the duck, or **Cmd+Shift+D** |
-| Hide or show the duck | **Cmd+Option+D**, or the 🦆 in the menu bar |
+| Hide or show the duck | **Cmd+Option+D**, or the duck in the menu bar |
 | Move the duck | Drag it |
-| Talk | **🎙 Talk**, speak, then **■ Stop**. The text lands in the box for you to check |
+| Talk | **Talk**, speak, then **Stop**. The text lands in the box for you to check |
 | Show it code | Drag files onto the duck or the chat, or paste |
-| Let it see your screen | **👀 Look** or **Cmd+Shift+L** |
-| Questions or answers | **🤔 Ask me** or **💡 Just answer** at the top of the chat |
+| Let it see your screen | **Look** or **Cmd+Shift+L** |
+| Questions or answers | **Ask me** or **Just answer** at the top of the chat |
 | Get the answer once, in Ask me mode | **Just tell me** |
 | Switch brain, rename, models | Settings (the cog), or right click the duck |
 
@@ -104,7 +104,7 @@ npm run package
 
 ## Hiding during calls
 
-Press **Cmd+Option+D** before you share your screen. The menu bar icon changes to 🫥 while the duck is hidden. Hiding is the reliable option because macOS 15 and later let most screen sharing apps capture windows that ask to be excluded.
+Press **Cmd+Option+D** before you share your screen. The duck in the menu bar has a line through it while it is hidden. Hiding is the reliable option because macOS 15 and later let most screen sharing apps capture windows that ask to be excluded.
 
 ## Customising
 
@@ -135,3 +135,5 @@ Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 ## Licence
 
 [MIT](LICENSE) © 2026 Gabriele Avanzo
+
+Icons from [Font Awesome Free](https://fontawesome.com), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

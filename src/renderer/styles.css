@@ -67,6 +67,14 @@ button {
 button:hover { background: rgba(255, 255, 255, 0.16); }
 button.active { background: #c0392b; border-color: #e74c3c; }
 
+/* Icons sit next to a label and take its colour. */
+.icon { height: 1em; width: auto; fill: currentColor; flex: none; }
+button[data-icon], .chip, .msg .files { display: inline-flex; align-items: center; gap: 5px; }
+button[hidden] { display: none; }
+.icon-spinner { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-spinner { animation: none; } }
+
 #settings {
   display: grid;
   gap: 6px;
@@ -146,6 +154,7 @@ button.active { background: #c0392b; border-color: #e74c3c; }
   white-space: pre-wrap;
   word-wrap: break-word;
 }
+.msg .files { display: flex; opacity: 0.8; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
 .msg.you { align-self: flex-end; background: var(--you); }
 .msg.duck { align-self: flex-start; background: var(--duck); }
 .msg.error { align-self: stretch; background: #5c2424; }
