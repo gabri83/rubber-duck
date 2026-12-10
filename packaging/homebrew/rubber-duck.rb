@@ -12,7 +12,7 @@ cask "rubber-duck" do
   homepage "https://github.com/gabri83/rubber-duck"
 
   depends_on arch: :arm64
-  depends_on macos: ">= :monterey"
+  depends_on macos: ">= :ventura"
 
   app "Rubber Duck.app"
 

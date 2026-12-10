@@ -19,7 +19,7 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 
 ## Requirements
 
-* A Mac with Apple Silicon
+* A Mac with Apple Silicon and macOS 13 or later
 * Node 20 or newer, for running from source and for the Copilot brain
 * One of: a GitHub Copilot subscription, an Anthropic API key, or [Ollama](https://ollama.com)
 
