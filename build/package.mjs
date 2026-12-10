@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
+import { flipFuses, FuseV1Options, FuseVersion } from '@electron/fuses';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const adhoc = process.argv.includes('--adhoc');
@@ -54,6 +55,17 @@ function keepOnly(dir, files) {
   }
 }
 
+// Turns off Electron's developer switches, so other software on the Mac cannot start the
+// duck with its own code and borrow its permissions. Runs before signing.
+function lockDown(electronDir) {
+  return flipFuses(path.join(electronDir, 'Electron.app'), {
+    version: FuseVersion.V1,
+    [FuseV1Options.RunAsNode]: false,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+    [FuseV1Options.EnableNodeCliInspectArguments]: false,
+  });
+}
+
 const options = {
   dir: root,
   name: 'Rubber Duck',
@@ -67,6 +79,7 @@ const options = {
   extendInfo: path.join(root, 'build', 'extend-info.plist'),
   icon: path.join(root, 'build', 'icon.icns'),
   ignore: [/^\/dist($|\/)/, /^\/build($|\/)/, /^\/docs($|\/)/, /^\/packaging($|\/)/],
+  afterExtract: [({ buildPath }) => lockDown(buildPath)],
   afterPrune: [({ buildPath }) => trimModules(path.join(buildPath, 'node_modules'))],
 };
 

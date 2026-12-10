@@ -19,6 +19,13 @@ const path = require('path');
 const fs = require('fs');
 const { createProvider, DUCK_SYSTEM_PROMPT } = require('./providers');
 
+// The installed app never runs with remote debugging, which would let other software
+// drive the page and use its microphone and screen access. Fine when run from source.
+if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe'].some((s) => app.commandLine.hasSwitch(s))) {
+  console.error('Rubber Duck does not run with remote debugging.');
+  app.exit(1);
+}
+
 const COLLAPSED = { width: 150, height: 150 };
 const EXPANDED = { width: 420, height: 640 };
 const HOTKEY = 'CommandOrControl+Shift+D';

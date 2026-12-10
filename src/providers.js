@@ -58,6 +58,19 @@ function findNode() {
   return candidates.find((c) => fs.existsSync(c)) || 'node';
 }
 
+// The helper gets only what it needs to run, sign in and reach the network, so other
+// secrets in your environment (cloud keys and so on) are not passed to it.
+const HELPER_ENV = new Set([
+  'HOME', 'USER', 'LOGNAME', 'SHELL', 'PATH', 'TMPDIR', 'LANG', 'TZ', '__CF_USER_TEXT_ENCODING',
+  'GH_TOKEN', 'GITHUB_TOKEN', 'GH_HOST', 'GH_CONFIG_DIR', 'XDG_CONFIG_HOME', 'DO_NOT_TRACK',
+  'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
+]);
+
+function helperEnv(env = process.env) {
+  const wanted = (k) => HELPER_ENV.has(k) || HELPER_ENV.has(k.toUpperCase()) || /^(LC|COPILOT)_/.test(k);
+  return Object.fromEntries(Object.entries(env).filter(([k]) => wanted(k)));
+}
+
 class CopilotProvider {
   constructor(opts) {
     this.opts = opts;
@@ -69,12 +82,10 @@ class CopilotProvider {
   start() {
     if (this.proc) return;
     const bridge = path.join(__dirname, 'copilot-bridge.mjs');
-    const env = { ...process.env };
-    delete env.ELECTRON_RUN_AS_NODE;
     this.proc = spawn(findNode(), [bridge], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: {
-        ...env,
+        ...helperEnv(),
         DUCK_MODEL: this.opts.copilotModel || 'auto',
         DUCK_SYSTEM_PROMPT: this.opts.systemPrompt,
       },
@@ -305,4 +316,4 @@ function createProvider(name, opts) {
   }
 }
 
-module.exports = { createProvider, DUCK_SYSTEM_PROMPT, sseEvents };
+module.exports = { createProvider, DUCK_SYSTEM_PROMPT, sseEvents, helperEnv };

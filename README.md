@@ -100,7 +100,19 @@ npm run package
 
 * The duck sends what you type, the files you drop and the screenshots you take to the brain you picked. With Ollama, nothing leaves your Mac.
 * Screenshots are taken only when you press **Look**. Each one appears as a chip you can remove before sending, and is dropped from the conversation after one reply.
-* Speech to text runs locally. The Whisper model (about 140 MB) downloads from Hugging Face the first time you press **Talk**.
+* Speech to text runs locally. The Whisper model (about 140 MB) downloads from Hugging Face shortly after the first launch, so **Talk** is ready when you need it.
+* Rubber Duck itself collects no usage data. GitHub's Copilot runtime can send its own to GitHub when you use the Copilot brain. To turn that off, run `launchctl setenv COPILOT_TELEMETRY_DISABLED true` in Terminal and reopen the duck (you need to run it again after restarting your Mac).
+
+## What it can access
+
+* **Files:** only the ones you drop on it, plus its own settings file. It does not search your disk.
+* **Passwords and keys:** it does not look for them. A Claude API key you paste in settings is encrypted with a key kept in your macOS keychain.
+* **Your screen and microphone:** only when you press **Look** or **Talk**.
+* **Copilot:** every tool is switched off, so it cannot read files or run commands. Its helper process gets only the environment variables it needs to run, sign in and reach the network.
+
+Be careful with what you share: a key in a file you drop, or visible on screen when you press **Look**, goes to the brain you picked.
+
+Like most Mac apps from outside the App Store, Rubber Duck does not run in Apple's App Sandbox. The installed app has Electron's developer switches turned off, which makes it harder for other software to misuse its permissions. No app can fully protect you from malware already running on your Mac.
 
 ## Hiding during calls
 
