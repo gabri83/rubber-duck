@@ -1,7 +1,7 @@
 {
   "name": "rubber-duck",
   "version": "0.1.0",
-  "description": "A 3D rubber duck that floats on your Mac desktop, listens while you explain your code, and asks questions until you find the bug.",
+  "description": "A 3D rubber duck that floats on your Mac desktop, listens while you explain your code, asks sharp questions, and gives you the answer when you want it.",
   "license": "MIT",
   "main": "src/main.js",
   "private": true,
@@ -10,7 +10,8 @@
     "check": "node --check src/main.js && node --check src/preload.js && node --check src/providers.js && node --check src/copilot-bridge.mjs && node --check src/renderer/app.js && node --check src/renderer/duck3d.js && node --check build/package.mjs",
     "package": "node build/package.mjs",
     "install-app": "npm run package && rm -rf \"/Applications/Rubber Duck.app\" && cp -R \"dist/Rubber Duck-darwin-arm64/Rubber Duck.app\" /Applications/ && open \"/Applications/Rubber Duck.app\"",
-    "package:adhoc": "node build/package.mjs --adhoc"
+    "package:adhoc": "node build/package.mjs --adhoc",
+    "dist": "node build/package.mjs --dmg"
   },
   "dependencies": {
     "@github/copilot-sdk": "^1.0.34",

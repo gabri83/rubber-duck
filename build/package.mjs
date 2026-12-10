@@ -2,6 +2,8 @@
 //
 //   node build/package.mjs            sign with your Developer ID (and notarise if set up)
 //   node build/package.mjs --adhoc    sign for this Mac only, no Apple account needed
+//   node build/package.mjs --dmg      also make a release .dmg in dist/ (signed and
+//                                     notarised too when the app is)
 //
 // Environment:
 //   DUCK_SIGN_IDENTITY   e.g. "Developer ID Application: Gabriele Avanzo (TEAMID)".
@@ -16,6 +18,8 @@ import { packager } from '@electron/packager';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const adhoc = process.argv.includes('--adhoc');
+const makeDmg = process.argv.includes('--dmg');
+const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const entitlements = path.join(root, 'build', 'entitlements.mac.plist');
 
 const options = {
@@ -60,4 +64,36 @@ if (adhoc) {
 }
 
 console.log(`\nBuilt ${appPath}`);
+
+// Developer ID used to sign the app, so the .dmg can be signed with the same one.
+function signingIdentity() {
+  if (process.env.DUCK_SIGN_IDENTITY) return process.env.DUCK_SIGN_IDENTITY;
+  const out = execFileSync('security', ['find-identity', '-v', '-p', 'codesigning'], { encoding: 'utf8' });
+  const match = out.match(/"(Developer ID Application:[^"]+)"/);
+  if (!match) throw new Error('No Developer ID Application certificate found in your keychain.');
+  return match[1];
+}
+
+if (makeDmg) {
+  const dmg = path.join(root, 'dist', `Rubber-Duck-${version}-arm64.dmg`);
+  const staging = fs.mkdtempSync(path.join(root, 'dist', 'dmg-'));
+  try {
+    // The usual layout: the app next to a shortcut to Applications.
+    execFileSync('ditto', [appPath, path.join(staging, 'Rubber Duck.app')]);
+    fs.symlinkSync('/Applications', path.join(staging, 'Applications'));
+    fs.rmSync(dmg, { force: true });
+    execFileSync('hdiutil', ['create', '-volname', 'Rubber Duck', '-srcfolder', staging, '-ov', '-format', 'UDZO', dmg], { stdio: 'inherit' });
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
+  if (!adhoc) {
+    execFileSync('codesign', ['--force', '--sign', signingIdentity(), '--timestamp', dmg], { stdio: 'inherit' });
+    if (process.env.DUCK_NOTARY_PROFILE) {
+      execFileSync('xcrun', ['notarytool', 'submit', dmg, '--keychain-profile', process.env.DUCK_NOTARY_PROFILE, '--wait'], { stdio: 'inherit' });
+      execFileSync('xcrun', ['stapler', 'staple', dmg], { stdio: 'inherit' });
+    }
+  }
+  const sha = execFileSync('shasum', ['-a', '256', dmg], { encoding: 'utf8' }).split(' ')[0];
+  console.log(`\nRelease disk image: ${dmg}\nSHA-256: ${sha}`);
+}
 console.log(adhoc ? 'Signed for this Mac only.' : process.env.DUCK_NOTARY_PROFILE ? 'Signed and notarised.' : 'Signed with your Developer ID (not notarised).');

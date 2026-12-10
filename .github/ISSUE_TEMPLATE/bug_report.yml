@@ -1,0 +1,38 @@
+name: Bug report
+description: Something the duck does wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what the duck did instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: brain
+    attributes:
+      label: Brain
+      options: [GitHub Copilot, Claude API, Ollama, Not relevant]
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: e.g. macOS 26.1
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options: [Downloaded .dmg, npm start from source, Built it myself with npm run package]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors or logs
+      description: Any error in the chat, or output from the terminal if you run it with npm start.
+      render: text

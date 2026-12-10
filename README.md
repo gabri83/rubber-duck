@@ -1,16 +1,14 @@
 # Rubber Duck 🦆
 
-A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typing, talking, dropping in files or letting it see your screen. Instead of handing you the answer, it asks one sharp question at a time until you spot the bug yourself. When you are truly stuck, press **Just tell me**.
+A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typing, talking, dropping in files or letting it see your screen. It asks the sharp questions a good colleague would, so you often spot the bug yourself, and when you just want the answer, press **Just tell me** for the likely cause and the fix.
 
 <p align="center">
-  <img src="docs/duck.png" alt="The 3D rubber duck looking at you" width="150" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/chat.png" alt="The chat panel above the duck" width="300" />
+  <img src="docs/demo.gif" alt="Rubber Duck asks a question about a bug, then gives the cause and fix after Just tell me" width="400" />
 </p>
 
 ## Features
 
-* **Socratic debugging.** Asks questions first, gives the likely cause and smallest fix only when you ask.
+* **Questions or answers, your call.** It starts by asking pointed questions about your code. Press **Just tell me** at any point for the likely cause and the smallest fix.
 * **Three brains.** GitHub Copilot (default), the Claude API, or a fully local model through Ollama.
 * **Talk to it.** Push to talk, transcribed locally with Whisper. Your voice never leaves your Mac.
 * **Show it code.** Paste it, or drag files onto the duck.
@@ -22,10 +20,18 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 ## Requirements
 
 * A Mac with Apple Silicon
-* Node 20 or newer
+* Node 20 or newer, for running from source and for the Copilot brain
 * One of: a GitHub Copilot subscription, an Anthropic API key, or [Ollama](https://ollama.com)
 
-## Quick start
+## Download
+
+1. Download the latest `Rubber-Duck-<version>-arm64.dmg` from [Releases](https://github.com/gabri83/rubber-duck/releases/latest).
+2. Open it and drag **Rubber Duck** into **Applications**.
+3. Open Rubber Duck. It appears in the bottom right corner of your screen and asks for a name.
+
+To use the Copilot brain, sign in once in Terminal with `npx @github/copilot`, then type `/login`. Otherwise pick Claude or Ollama in settings.
+
+## Run from source
 
 ```bash
 git clone https://github.com/gabri83/rubber-duck.git
@@ -118,6 +124,10 @@ build/                   packaging, signing and entitlements
 
 * Apple Silicon only for now (`arch` in `build/package.mjs`).
 * The Copilot brain needs Node 20+ on your Mac. The app looks in Homebrew, nvm and Volta locations, or set `DUCK_NODE`.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get set up, and look for issues labelled [good first issue](https://github.com/gabri83/rubber-duck/labels/good%20first%20issue).
 
 ## Licence
 
