@@ -1,6 +1,6 @@
 {
   "name": "rubber-duck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A 3D rubber duck that floats on your Mac desktop, listens while you explain your code, asks sharp questions, and gives you the answer when you want it.",
   "license": "MIT",
   "main": "src/main.js",
