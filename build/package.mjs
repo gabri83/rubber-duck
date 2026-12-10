@@ -29,6 +29,7 @@ const options = {
   appBundleId: 'app.rubberduck.desktop',
   appCategoryType: 'public.app-category.developer-tools',
   extendInfo: path.join(root, 'build', 'extend-info.plist'),
+  icon: path.join(root, 'build', 'icon.icns'),
   ignore: [/^\/dist($|\/)/, /^\/build($|\/)/],
   // Speech to text uses the browser build of transformers.js, so its native
   // Node backends are dead weight (about 240 MB).
