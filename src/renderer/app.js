@@ -396,10 +396,15 @@ async function startRecording() {
 micBtn.addEventListener('click', async () => {
   if (recorder && recorder.state === 'recording') recorder.stop();
   else {
+    // The microphone can take a moment to start. A second click in that time would
+    // start another recording, and the first would never be stopped.
+    micBtn.disabled = true;
     try {
       await startRecording();
     } catch (err) {
       addMessage('error', `Could not start the microphone: ${err.message}`);
+    } finally {
+      micBtn.disabled = false;
     }
   }
 });
