@@ -118,3 +118,7 @@ build/                   packaging, signing and entitlements
 
 * Apple Silicon only for now (`arch` in `build/package.mjs`).
 * The Copilot brain needs Node 20+ on your Mac. The app looks in Homebrew, nvm and Volta locations, or set `DUCK_NODE`.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Gabriele Avanzo
