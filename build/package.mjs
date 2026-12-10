@@ -22,6 +22,38 @@ const makeDmg = process.argv.includes('--dmg');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const entitlements = path.join(root, 'build', 'entitlements.mac.plist');
 
+// Speech to text uses the self contained browser build of transformers.js, so its
+// own dependencies and other builds are dead weight (about 400 MB unpacked).
+function trimModules(modules) {
+  const unused = [
+    'onnxruntime-node', 'onnxruntime-web', 'onnxruntime-common', 'sharp', '@img',
+    'protobufjs', '@protobufjs', 'tar', '@types', 'undici-types', 'type-fest',
+  ];
+  for (const dir of unused) fs.rmSync(path.join(modules, dir), { recursive: true, force: true });
+
+  // Keep only the files the page loads (see src/renderer/whisper.js and duck3d.js).
+  keepOnly(path.join(modules, '@huggingface', 'transformers', 'dist'), [
+    'transformers.min.js', 'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm',
+  ]);
+  keepOnly(path.join(modules, 'three', 'build'), ['three.module.js', 'three.core.js']);
+  for (const dir of ['src', 'types']) {
+    fs.rmSync(path.join(modules, '@huggingface', 'transformers', dir), { recursive: true, force: true });
+  }
+  for (const dir of ['src', 'examples']) {
+    fs.rmSync(path.join(modules, 'three', dir), { recursive: true, force: true });
+  }
+}
+
+// Fails the build if a file the page needs has moved, rather than shipping without it.
+function keepOnly(dir, files) {
+  for (const file of files) {
+    if (!fs.existsSync(path.join(dir, file))) throw new Error(`Expected ${file} in ${dir}. Update trimModules in build/package.mjs.`);
+  }
+  for (const entry of fs.readdirSync(dir)) {
+    if (!files.includes(entry)) fs.rmSync(path.join(dir, entry), { recursive: true, force: true });
+  }
+}
+
 const options = {
   dir: root,
   name: 'Rubber Duck',
@@ -34,16 +66,8 @@ const options = {
   appCategoryType: 'public.app-category.developer-tools',
   extendInfo: path.join(root, 'build', 'extend-info.plist'),
   icon: path.join(root, 'build', 'icon.icns'),
-  ignore: [/^\/dist($|\/)/, /^\/build($|\/)/],
-  // Speech to text uses the browser build of transformers.js, so its native
-  // Node backends are dead weight (about 240 MB).
-  afterPrune: [
-    ({ buildPath }) => {
-      for (const dir of ['onnxruntime-node', '@img', 'sharp']) {
-        fs.rmSync(path.join(buildPath, 'node_modules', dir), { recursive: true, force: true });
-      }
-    },
-  ],
+  ignore: [/^\/dist($|\/)/, /^\/build($|\/)/, /^\/docs($|\/)/, /^\/packaging($|\/)/],
+  afterPrune: [({ buildPath }) => trimModules(path.join(buildPath, 'node_modules'))],
 };
 
 if (!adhoc) {
@@ -82,7 +106,7 @@ if (makeDmg) {
     execFileSync('ditto', [appPath, path.join(staging, 'Rubber Duck.app')]);
     fs.symlinkSync('/Applications', path.join(staging, 'Applications'));
     fs.rmSync(dmg, { force: true });
-    execFileSync('hdiutil', ['create', '-volname', 'Rubber Duck', '-srcfolder', staging, '-ov', '-format', 'UDZO', dmg], { stdio: 'inherit' });
+    execFileSync('hdiutil', ['create', '-volname', 'Rubber Duck', '-srcfolder', staging, '-ov', '-format', 'ULMO', dmg], { stdio: 'inherit' });
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
   }
