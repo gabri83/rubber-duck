@@ -29,6 +29,8 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 2. Open it and drag **Rubber Duck** into **Applications**.
 3. Open Rubber Duck. It appears in the bottom right corner of your screen and asks for a name.
 
+Or with Homebrew: `brew install --cask gabri83/tap/rubber-duck`
+
 To use the Copilot brain, sign in once in Terminal with `npx @github/copilot`, then type `/login`. Otherwise pick Claude or Ollama in settings.
 
 ## Run from source
