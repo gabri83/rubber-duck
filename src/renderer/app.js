@@ -86,6 +86,7 @@ function applySettings(s) {
   }
   $('set-claudeKey').placeholder = s.hasClaudeKey ? 'saved (paste to replace)' : 'sk-ant-…';
   showProviderFields();
+  renderMode();
 }
 
 function showProviderFields() {
@@ -127,13 +128,35 @@ $('naming').addEventListener('submit', async (e) => {
 
 // ---------- chat ----------
 
+const ASK_TAG = '[Duck mode: ASK] Reply with exactly one short question. Do not give the cause or a fix.';
+const ANSWER_TAG = '[Duck mode: ANSWER] Give the most likely cause and the smallest fix.';
+const duckMode = () => (settings && settings.duckMode === 'answer' ? 'answer' : 'ask');
+
+function renderMode() {
+  const mode = duckMode();
+  document.querySelectorAll('#mode-bar .mode').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
+  // In Just answer mode every reply is already an answer.
+  $('btn-answer').hidden = mode === 'answer';
+}
+
+document.querySelectorAll('#mode-bar .mode').forEach((b) =>
+  b.addEventListener('click', async () => {
+    if (b.dataset.mode === duckMode()) return;
+    applySettings(await window.duck.setSettings({ duckMode: b.dataset.mode }));
+    addMessage('note', b.dataset.mode === 'ask' ? 'I will ask questions. Press Just tell me for an answer.' : 'I will give you answers straight away.');
+  })
+);
+
 function composePrompt(text, giveAnswer) {
   let prompt = text.trim();
   if (attachments.some((a) => a.image)) prompt += '\n\n(Screenshot of my screen attached.)';
   for (const f of attachments.filter((a) => !a.image)) {
     prompt += `\n\nFile: ${f.name}\n\`\`\`\n${f.text}\n\`\`\``;
   }
-  if (giveAnswer) prompt += '\n\n[GIVE ANSWER]';
+  // The mode goes on every message: models follow a per-message instruction far
+  // more reliably than the system prompt alone.
+  const answer = giveAnswer || duckMode() === 'answer';
+  prompt += answer ? `\n\n${ANSWER_TAG}` : `\n\n${ASK_TAG}`;
   return prompt.trim();
 }
 

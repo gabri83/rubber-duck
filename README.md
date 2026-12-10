@@ -8,7 +8,7 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 
 ## Features
 
-* **Questions or answers, your call.** It starts by asking pointed questions about your code. Press **Just tell me** at any point for the likely cause and the smallest fix.
+* **Questions or answers, your call.** In **🤔 Ask me** mode it replies with one pointed question at a time, and **Just tell me** gets you the answer for that message. Switch to **💡 Just answer** for the cause and fix straight away.
 * **Three brains.** GitHub Copilot (default), the Claude API, or a fully local model through Ollama.
 * **Talk to it.** Push to talk, transcribed locally with Whisper. Your voice never leaves your Mac.
 * **Show it code.** Paste it, or drag files onto the duck.
@@ -84,7 +84,8 @@ npm run package
 | Talk | **🎙 Talk**, speak, then **■ Stop**. The text lands in the box for you to check |
 | Show it code | Drag files onto the duck or the chat, or paste |
 | Let it see your screen | **👀 Look** or **Cmd+Shift+L** |
-| Get the answer | **Just tell me** |
+| Questions or answers | **🤔 Ask me** or **💡 Just answer** at the top of the chat |
+| Get the answer once, in Ask me mode | **Just tell me** |
 | Switch brain, rename, models | Settings (the cog), or right click the duck |
 
 ## Brains

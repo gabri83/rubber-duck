@@ -44,6 +44,11 @@
         <button id="btn-save">Save</button>
       </div>
 
+      <div id="mode-bar" role="radiogroup" aria-label="How the duck replies">
+        <button type="button" class="mode" data-mode="ask" role="radio" title="The duck asks one question at a time so you find the bug yourself">🤔 Ask me</button>
+        <button type="button" class="mode" data-mode="answer" role="radio" title="The duck gives the likely cause and the fix">💡 Just answer</button>
+      </div>
+
       <div id="messages" aria-live="polite"></div>
 
       <div id="attachments"></div>
@@ -53,7 +58,7 @@
         <div class="composer-row">
           <button type="button" id="btn-mic" title="Talk to the duck (click to start, click to stop)">🎙 Talk</button>
           <button type="button" id="btn-look" title="Attach a screenshot of this screen to your next message (Cmd+Shift+L)">👀 Look</button>
-          <button type="button" id="btn-answer" title="Stop the questions and give me the likely cause">Just tell me</button>
+          <button type="button" id="btn-answer" title="Get the likely cause and fix for this message, then go back to questions">Just tell me</button>
           <button type="submit" id="btn-send">Send</button>
         </div>
       </form>

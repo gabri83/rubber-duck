@@ -38,6 +38,7 @@ const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 
 const DEFAULT_SETTINGS = {
   duckName: '', // asked for on first launch
+  duckMode: 'ask', // ask: one question per reply; answer: cause and fix
   provider: 'copilot', // copilot | claude | ollama
   copilotModel: 'auto',
   claudeModel: 'claude-sonnet-5-5',
@@ -274,12 +275,17 @@ function registerIpc() {
 
   ipcMain.handle('settings:set', async (_e, patch) => {
     const allowed = ['duckName', 'provider', 'copilotModel', 'claudeModel', 'ollamaModel', 'ollamaUrl', 'whisperModel'];
+    const before = JSON.stringify(allowed.map((k) => settings[k]));
     for (const k of allowed) if (k in patch && typeof patch[k] === 'string') settings[k] = patch[k].trim();
+    let rebuild = JSON.stringify(allowed.map((k) => settings[k])) !== before;
     if (typeof patch.claudeKey === 'string' && patch.claudeKey.trim()) {
       settings.claudeKeyEnc = safeStorage.encryptString(patch.claudeKey.trim()).toString('base64');
+      rebuild = true;
     }
+    // Switching between Ask me and Just answer keeps the conversation going.
+    if (patch.duckMode === 'ask' || patch.duckMode === 'answer') settings.duckMode = patch.duckMode;
     saveSettings();
-    await rebuildProvider();
+    if (rebuild) await rebuildProvider();
     return publicSettings();
   });
 
