@@ -3,8 +3,8 @@
 #   brew install --cask gabri83/tap/rubber-duck
 # After each release, set version and sha256 to the values `npm run dist` prints.
 cask "rubber-duck" do
-  version "0.1.0"
-  sha256 "6d36dffbf5a21f1a13ef48b2bbccea3b39991002630b34d2e07baaadc97c7762"
+  version "0.1.1"
+  sha256 "c4a68c0c0e920d635afa30671e37a879633426956d5bc4fa977f3393feefa906"
 
   url "https://github.com/gabri83/rubber-duck/releases/download/v#{version}/Rubber-Duck-#{version}-arm64.dmg"
   name "Rubber Duck"
