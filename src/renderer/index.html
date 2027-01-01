@@ -32,15 +32,21 @@
           <select id="set-provider">
             <option value="copilot">GitHub Copilot</option>
             <option value="claude">Claude API</option>
+            <option value="compatible">OpenAI-compatible</option>
             <option value="ollama">Ollama (local)</option>
           </select>
         </label>
         <label data-for="copilot">Copilot model <input id="set-copilotModel" placeholder="auto" /></label>
         <label data-for="claude">Claude model <input id="set-claudeModel" /></label>
         <label data-for="claude">Claude API key <input id="set-claudeKey" type="password" placeholder="sk-ant-…" /></label>
+        <label data-for="compatible">API base URL <input id="set-compatibleUrl" placeholder="http://localhost:1234/v1" /></label>
+        <label data-for="compatible">Model ID <input id="set-compatibleModel" /></label>
+        <label data-for="compatible">API key (optional) <input id="set-compatibleKey" type="password" autocomplete="off" /></label>
+        <label id="clear-key" hidden><input type="checkbox" id="set-clearCompatibleKey" /> Forget saved key</label>
         <label data-for="ollama">Ollama model <input id="set-ollamaModel" /></label>
         <label data-for="ollama">Ollama URL <input id="set-ollamaUrl" /></label>
         <label>Speech model <input id="set-whisperModel" /></label>
+        <span id="settings-error" role="alert" hidden></span>
         <button id="btn-save">Save</button>
       </div>
 

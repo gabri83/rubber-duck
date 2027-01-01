@@ -210,11 +210,93 @@ class ClaudeProvider {
   async dispose() {}
 }
 
-async function* sseEvents(body) {
+function compatibleEndpoint(base) {
+  let url;
+  try {
+    url = new URL(base);
+  } catch {
+    throw new Error('Enter the API base URL in Settings, including the version path.');
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
+      url.username || url.password || url.href.includes('?') || url.href.includes('#')) {
+    throw new Error('Use HTTPS (or HTTP on localhost), without credentials, query or fragment.');
+  }
+  return url.href.replace(/\/+$/, '') + '/chat/completions';
+}
+
+class CompatibleProvider {
+  constructor(opts) {
+    this.opts = opts;
+    this.history = [];
+    this.controller = new AbortController();
+  }
+
+  async ask(text, images, onDelta) {
+    const { compatibleUrl, compatibleModel, compatibleKey, systemPrompt } = this.opts;
+    const endpoint = compatibleEndpoint(compatibleUrl);
+    if (!compatibleModel) throw new Error('Enter the model ID in Settings.');
+    const { signal } = this.controller;
+    const headers = { 'content-type': 'application/json' };
+    if (compatibleKey) headers.authorization = `Bearer ${compatibleKey}`;
+    const content = images.length ? [
+      { type: 'text', text },
+      ...images.map((img) => ({
+        type: 'image_url', image_url: { url: `data:${img.mimeType};base64,${img.data}` },
+      })),
+    ] : text;
+    const res = await fetch(endpoint, {
+      method: 'POST', headers, signal, redirect: 'error',
+      body: JSON.stringify({
+        model: compatibleModel, stream: true,
+        messages: [{ role: 'system', content: systemPrompt }, ...this.history, { role: 'user', content }],
+      }),
+    });
+    if (!res.ok || !res.body) {
+      throw new Error(`Chat completions returned HTTP ${res.status}. Check the URL, model and API key.`);
+    }
+    let reply = '';
+    let finished = false;
+    for await (const event of sseEvents(res.body, true)) {
+      signal.throwIfAborted();
+      if (event?.error) throw new Error('The chat server reported a streaming error.');
+      const choice = event?.choices?.[0];
+      const delta = choice?.delta?.content;
+      if (typeof delta === 'string' && delta) {
+        reply += delta;
+        onDelta(delta);
+      }
+      if (choice?.finish_reason) {
+        if (choice.finish_reason !== 'stop') throw new Error('The chat server stopped the reply early.');
+        finished = true;
+      }
+    }
+    signal.throwIfAborted();
+    if (!finished || !reply) throw new Error('No complete reply received. Check that the model supports streaming.');
+    this.history.push(
+      { role: 'user', content: images.length ? `${SHOT_NOTE}\n${text}` : text },
+      { role: 'assistant', content: reply },
+    );
+    this.history = this.history.slice(-MAX_HISTORY);
+  }
+
+  async reset() {
+    this.controller.abort();
+    this.controller = new AbortController();
+    this.history = [];
+  }
+
+  async dispose() {
+    this.controller.abort();
+  }
+}
+
+async function* sseEvents(body, strict = false) {
   const decoder = new TextDecoder();
   let buf = '';
   for await (const chunk of body) {
     buf += decoder.decode(chunk, { stream: true });
+    buf = buf.replace(/\r\n/g, '\n');
     let idx;
     while ((idx = buf.indexOf('\n\n')) !== -1) {
       const block = buf.slice(0, idx);
@@ -225,9 +307,12 @@ async function* sseEvents(body) {
         .map((l) => l.slice(5).trim())
         .join('');
       if (!data) continue;
+      if (data === '[DONE]') return;
       try {
         yield JSON.parse(data);
-      } catch {}
+      } catch {
+        if (strict) throw new Error('Invalid event from the chat server.');
+      }
     }
   }
 }
@@ -306,6 +391,8 @@ class OllamaProvider {
 
 function createProvider(name, opts) {
   switch (name) {
+    case 'compatible':
+      return new CompatibleProvider(opts);
     case 'claude':
       return new ClaudeProvider(opts);
     case 'ollama':
@@ -316,4 +403,4 @@ function createProvider(name, opts) {
   }
 }
 
-module.exports = { createProvider, DUCK_SYSTEM_PROMPT, sseEvents, helperEnv };
+module.exports = { createProvider, DUCK_SYSTEM_PROMPT, sseEvents, helperEnv, compatibleEndpoint };

@@ -9,7 +9,7 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 ## Features
 
 * **Questions or answers, your call.** In **Ask me** mode it replies with one pointed question at a time, and **Just tell me** gets you the answer for that message. Switch to **Just answer** for the cause and fix straight away.
-* **Three brains.** GitHub Copilot (default), the Claude API, or a fully local model through Ollama.
+* **Four brains.** GitHub Copilot (default), the Claude API, an OpenAI-compatible server, or a fully local model through Ollama.
 * **Talk to it.** Push to talk, transcribed locally with Whisper. Your voice never leaves your Mac.
 * **Show it code.** Paste it, or drag files onto the duck.
 * **Let it see your screen.** One screenshot, only when you press **Look**.
@@ -31,7 +31,7 @@ A 3D rubber duck that floats on your Mac desktop. Explain your code to it by typ
 
 Or with Homebrew: `brew install --cask gabri83/tap/rubber-duck`
 
-To use the Copilot brain, sign in once in Terminal with `npx @github/copilot`, then type `/login`. Otherwise pick Claude or Ollama in settings.
+To use the Copilot brain, sign in once in Terminal with `npx @github/copilot`, then type `/login`. Otherwise pick Claude, OpenAI-compatible or Ollama in settings.
 
 ## Run from source
 
@@ -95,6 +95,9 @@ npm run package
 * **GitHub Copilot** uses your Copilot subscription through the [Copilot SDK](https://github.com/github/copilot-sdk). The model is `auto` unless you set one. Every tool is switched off, so it can only talk: no shell, no file edits.
 * **Claude API** needs an Anthropic API key, pasted in settings (stored encrypted in your macOS keychain) or set as `ANTHROPIC_API_KEY`.
 * **Ollama** runs fully on your Mac. Run `ollama pull qwen2.5-coder:7b`, then pick Ollama in settings. To read screenshots, use a vision model such as `qwen2.5vl:7b`.
+* **OpenAI-compatible** needs a server that streams chat completions. In Settings, pick the brain, enter the API base URL (without `/chat/completions`) and the exact model ID, then enter a key if required. For LM Studio, try `http://localhost:1234/v1` and the ID of your loaded model. For a hosted text example, pair `https://api.deftrouter.com/v1` with `openai-gpt-5-4-mini` and your Deftrouter key. Hosted requests may incur charges.
+
+Use HTTPS outside localhost. The duck encrypts the optional key with macOS safe storage. Changing the base URL clears the saved key, so enter the URL first. Try a short text question before using **Look**, which requires a model that accepts images.
 
 ## Privacy
 
