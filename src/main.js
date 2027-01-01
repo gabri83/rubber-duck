@@ -17,7 +17,7 @@ const {
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { createProvider, DUCK_SYSTEM_PROMPT } = require('./providers');
+const { createProvider, DUCK_SYSTEM_PROMPT, compatibleEndpoint } = require('./providers');
 
 // The installed app never runs with remote debugging, which would let other software
 // drive the page and use its microphone and screen access. Fine when run from source.
@@ -46,10 +46,13 @@ const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 const DEFAULT_SETTINGS = {
   duckName: '', // asked for on first launch
   duckMode: 'ask', // ask: one question per reply; answer: cause and fix
-  provider: 'copilot', // copilot | claude | ollama
+  provider: 'copilot', // copilot | claude | compatible | ollama
   copilotModel: 'auto',
   claudeModel: 'claude-sonnet-5-5',
   claudeKeyEnc: '', // encrypted with the macOS keychain via safeStorage
+  compatibleUrl: '',
+  compatibleModel: '',
+  compatibleKeyEnc: '',
   ollamaModel: 'qwen2.5-coder:7b',
   ollamaUrl: 'http://localhost:11434',
   whisperModel: 'Xenova/whisper-base.en',
@@ -71,9 +74,13 @@ function saveSettings() {
 
 function getClaudeKey() {
   if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
-  if (!settings.claudeKeyEnc) return '';
+  return decryptKey(settings.claudeKeyEnc);
+}
+
+function decryptKey(encrypted) {
+  if (!encrypted) return '';
   try {
-    return safeStorage.decryptString(Buffer.from(settings.claudeKeyEnc, 'base64'));
+    return safeStorage.decryptString(Buffer.from(encrypted, 'base64'));
   } catch {
     return '';
   }
@@ -81,8 +88,8 @@ function getClaudeKey() {
 
 // What the renderer is allowed to see (never the key itself).
 function publicSettings() {
-  const { claudeKeyEnc, ...rest } = settings;
-  return { ...rest, hasClaudeKey: Boolean(getClaudeKey()) };
+  const { claudeKeyEnc, compatibleKeyEnc, ...rest } = settings;
+  return { ...rest, hasClaudeKey: Boolean(getClaudeKey()), hasCompatibleKey: Boolean(compatibleKeyEnc) };
 }
 
 async function rebuildProvider() {
@@ -91,6 +98,9 @@ async function rebuildProvider() {
     copilotModel: settings.copilotModel,
     claudeModel: settings.claudeModel,
     claudeKey: getClaudeKey(),
+    compatibleUrl: settings.compatibleUrl,
+    compatibleModel: settings.compatibleModel,
+    compatibleKey: settings.provider === 'compatible' ? decryptKey(settings.compatibleKeyEnc) : '',
     ollamaModel: settings.ollamaModel,
     ollamaUrl: settings.ollamaUrl,
     systemPrompt: settings.duckName
@@ -266,8 +276,8 @@ function registerIpc() {
       { type: 'separator' },
       {
         label: 'Brain',
-        submenu: ['copilot', 'claude', 'ollama'].map((p) => ({
-          label: { copilot: 'GitHub Copilot', claude: 'Claude API', ollama: 'Ollama (local)' }[p],
+        submenu: ['copilot', 'claude', 'compatible', 'ollama'].map((p) => ({
+          label: { copilot: 'GitHub Copilot', claude: 'Claude API', compatible: 'OpenAI-compatible', ollama: 'Ollama (local)' }[p],
           type: 'radio',
           checked: settings.provider === p,
           click: async () => {
@@ -287,10 +297,24 @@ function registerIpc() {
   ipcMain.handle('settings:get', () => publicSettings());
 
   ipcMain.handle('settings:set', async (_e, patch) => {
+    // Bind a saved key to the entire base URL, including a gateway's path.
+    if (patch.provider === 'compatible') {
+      const url = patch.compatibleUrl?.trim();
+      compatibleEndpoint(url);
+      if (!patch.compatibleModel?.trim()) throw new Error('Enter the model ID in Settings.');
+      const key = patch.compatibleKey?.trim();
+      if (key) {
+        settings.compatibleKeyEnc = safeStorage.encryptString(key).toString('base64');
+      } else if (patch.clearCompatibleKey || url !== settings.compatibleUrl) {
+        settings.compatibleKeyEnc = '';
+      }
+      settings.compatibleUrl = url;
+      settings.compatibleModel = patch.compatibleModel.trim();
+    }
     const allowed = ['duckName', 'provider', 'copilotModel', 'claudeModel', 'ollamaModel', 'ollamaUrl', 'whisperModel'];
     const before = JSON.stringify(allowed.map((k) => settings[k]));
     for (const k of allowed) if (k in patch && typeof patch[k] === 'string') settings[k] = patch[k].trim();
-    let rebuild = JSON.stringify(allowed.map((k) => settings[k])) !== before;
+    let rebuild = patch.provider === 'compatible' || JSON.stringify(allowed.map((k) => settings[k])) !== before;
     if (typeof patch.claudeKey === 'string' && patch.claudeKey.trim()) {
       settings.claudeKeyEnc = safeStorage.encryptString(patch.claudeKey.trim()).toString('base64');
       rebuild = true;

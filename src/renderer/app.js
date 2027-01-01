@@ -11,7 +11,7 @@ const messagesEl = $('messages');
 const input = $('input');
 const bubble = $('bubble');
 
-const BRAIN_NAMES = { copilot: 'GitHub Copilot', claude: 'Claude', ollama: 'Ollama' };
+const BRAIN_NAMES = { copilot: 'GitHub Copilot', claude: 'Claude', compatible: 'OpenAI-compatible', ollama: 'Ollama' };
 const MAX_FILE_BYTES = 150 * 1024;
 
 let settings = null;
@@ -84,21 +84,32 @@ function applySettings(s) {
   root.classList.toggle('unnamed', unnamed);
   $('naming').hidden = !unnamed;
   $('set-provider').value = s.provider;
-  for (const k of ['copilotModel', 'claudeModel', 'ollamaModel', 'ollamaUrl', 'whisperModel']) {
+  for (const k of ['copilotModel', 'claudeModel', 'compatibleUrl', 'compatibleModel', 'ollamaModel', 'ollamaUrl', 'whisperModel']) {
     $(`set-${k}`).value = s[k] || '';
   }
   $('set-claudeKey').placeholder = s.hasClaudeKey ? 'saved (paste to replace)' : 'sk-ant-…';
+  $('set-compatibleKey').value = '';
+  $('set-clearCompatibleKey').checked = false;
   showProviderFields();
   renderMode();
 }
 
 function showProviderFields() {
   const p = $('set-provider').value;
+  $('settings-error').hidden = true;
+  const changed = $('set-compatibleUrl').value.trim() !== settings.compatibleUrl;
+  $('clear-key').hidden = p !== 'compatible' || !settings.hasCompatibleKey || changed;
+  $('set-compatibleKey').placeholder = !settings.hasCompatibleKey ? '' :
+    changed ? 'New URL clears saved key' : 'saved (paste to replace)';
   document.querySelectorAll('#settings [data-for]').forEach((el) => {
     el.hidden = el.dataset.for !== p;
   });
 }
 
+$('set-compatibleUrl').addEventListener('input', () => {
+  $('set-compatibleKey').value = '';
+  showProviderFields();
+});
 $('set-provider').addEventListener('change', showProviderFields);
 $('btn-settings').addEventListener('click', () => ($('settings').hidden = !$('settings').hidden));
 $('btn-save').addEventListener('click', async () => {
@@ -107,7 +118,21 @@ $('btn-save').addEventListener('click', async () => {
   for (const k of ['copilotModel', 'claudeModel', 'ollamaModel', 'ollamaUrl', 'whisperModel']) patch[k] = $(`set-${k}`).value;
   if ($('set-claudeKey').value) patch.claudeKey = $('set-claudeKey').value;
   $('set-claudeKey').value = '';
-  applySettings(await window.duck.setSettings(patch));
+  if (patch.provider === 'compatible') {
+    for (const k of ['compatibleUrl', 'compatibleModel', 'compatibleKey']) patch[k] = $(`set-${k}`).value;
+    patch.clearCompatibleKey = $('set-clearCompatibleKey').checked;
+    if (patch.clearCompatibleKey) patch.compatibleKey = '';
+  }
+  $('set-compatibleKey').value = '';
+  try {
+    applySettings(await window.duck.setSettings(patch));
+  } catch {
+    $('settings-error').textContent = patch.provider === 'compatible'
+      ? 'Check the model ID and base URL. Use HTTPS or localhost, without credentials or query. Re-enter any new key.'
+      : 'Could not save settings. Please try again.';
+    $('settings-error').hidden = false;
+    return;
+  }
   $('settings').hidden = true;
   addMessage('note', `${duckName()} is using ${BRAIN_NAMES[settings.provider]}. New conversation started.`);
 });
